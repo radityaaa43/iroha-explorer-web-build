@@ -3,6 +3,8 @@
 name: build
 on:
   workflow_dispatch:
+    inputs:
+      sha: {description: upstream commit to build, required: false}
   push:
     branches: [main]
 permissions:
@@ -10,13 +12,13 @@ permissions:
   packages: write
 env:
   UPSTREAM: soramitsu/iroha-block-explorer-web
-  UPSTREAM_SHA: 2551e6d183dc73d88f6827cd1ed04049ade2e377
+  UPSTREAM_SHA: ${{ inputs.sha || '2551e6d183dc73d88f6827cd1ed04049ade2e377' }}
 jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      IMAGE: ghcr.io/radityaaa43/iroha-explorer-web:2551e6d1-${{ github.sha }}
+      IMAGE: ghcr.io/radityaaa43/iroha-explorer-web:build-${{ github.run_id }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with: {repository: '${{ env.UPSTREAM }}', ref: '${{ env.UPSTREAM_SHA }}', path: src, persist-credentials: false}
