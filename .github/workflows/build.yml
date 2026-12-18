@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       sha: {description: upstream commit to build, required: false}
+      skip_typecheck: {description: 'run vite build without vue-tsc (for an upstream commit whose typecheck fails)', type: boolean, default: false}
   push:
     branches: [main]
 permissions:
@@ -24,6 +25,9 @@ jobs:
         with: {repository: '${{ env.UPSTREAM }}', ref: '${{ env.UPSTREAM_SHA }}', path: src, persist-credentials: false}
       - uses: docker/login-action@9780b0c442fbb1117ed29e0efdff1e18412f7567 # v3.3.0
         with: {registry: ghcr.io, username: '${{ github.actor }}', password: '${{ secrets.GITHUB_TOKEN }}'}
+      - name: Skip the upstream typecheck
+        if: ${{ inputs.skip_typecheck }}
+        run: sed -i 's/^RUN pnpm build$/RUN pnpm run build:vite/' src/Dockerfile && grep -n 'build:vite' src/Dockerfile
       - name: Build
         run: docker build --label org.opencontainers.image.source=https://github.com/${{ github.repository }} --label org.opencontainers.image.revision=$UPSTREAM_SHA -t "$IMAGE" src
       - name: Push
